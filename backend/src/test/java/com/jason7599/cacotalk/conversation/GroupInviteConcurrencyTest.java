@@ -1,11 +1,11 @@
 package com.jason7599.cacotalk.conversation;
 
-import com.github.dockerjava.zerodep.shaded.org.apache.hc.core5.http.HttpStatus;
 import com.jason7599.cacotalk.IntegrationTest;
 import com.jason7599.cacotalk.conversation.dto.InviteMembersRequest;
 import jakarta.servlet.http.Cookie;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.RepeatedTest;
+import org.springframework.http.HttpStatus;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -95,13 +95,15 @@ class GroupInviteConcurrencyTest extends IntegrationTest {
                 statuses.add(future.get(30, TimeUnit.SECONDS));
             }
 
-            long succeeded = statuses.stream().filter(s -> s == HttpStatus.SC_NO_CONTENT).count();
-            long rejected = REQUESTS - succeeded;
+            long succeeded = statuses.stream().filter(s -> s == HttpStatus.NO_CONTENT.value()).count();
+            long rejected = statuses.stream().filter(s -> s == HttpStatus.BAD_REQUEST.value()).count();
             int finalCount = memberCount(conversationId);
 
             log.info("succeeded={}, rejected={}, finalCount={}",
                     succeeded, rejected, finalCount);
 
+            assertThat(succeeded).isEqualTo(MEMBER_CAP - INIT_MEMBERS);
+            assertThat(rejected).isEqualTo(REQUESTS - (MEMBER_CAP - INIT_MEMBERS));
             assertThat(finalCount).isEqualTo(MEMBER_CAP);
         }
     }
